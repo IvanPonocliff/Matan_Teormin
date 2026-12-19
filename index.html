@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Матан 1 семестр — тренажёр</title>
+<meta name="claude:search" content="Тренажёр для подготовки к зачёту по математическому анализу, первый семестр ВМК МГУ, по сборнику определений и теорем Буничевой и Хруленко. Можно проходить тесты: выбрать вариант, сопоставить формулы, собрать определение из карточек с кванторами, затем посмотреть разбор с баллами. Есть справочник всех определений и теорем и список из 77 вопросов к зачёту с ответами. Светлый интерфейс с зелёными акцентами и формулами KaTeX.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eceeeb,#151816);--card:light-dark(#fff,#1f2320);--soft:light-dark(#f3f4f2,#272b28);--line:light-dark(#dfe2de,#343935);--ink:light-dark(#1b1f1c,#e7ebe7);--mute:light-dark(#69706a,#9aa39c);--acc:light-dark(#2f7d4f,#6fcf94);--accbg:light-dark(#d6ecdc,#22402d);--bad:light-dark(#c0392b,#ff8a7a);--badbg:light-dark(#f8e1de,#45231f);--mid:light-dark(#b0700f,#f0b552)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Golos Text",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.katex{font-size:1.05em}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{display:grid;grid-template-columns:210px minmax(0,1fr);min-height:100vh}
+nav{padding:18px 10px;border-right:1px solid var(--line);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px}
+nav .brand{font-weight:700;padding:4px 12px 14px;font-size:15px;line-height:1.25}
+nav .brand small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+nav a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;color:var(--ink);text-decoration:none;font-size:15px;min-height:44px}
+nav a.on{background:var(--accbg);font-weight:600}
+nav a svg{width:18px;height:18px;flex:none}
+nav .foot{margin-top:auto;font-size:13px;color:var(--mute);padding:8px 12px}
+main{padding:20px clamp(12px,3vw,32px) 60px;max-width:1000px;width:100%}
+@media(max-width:760px){.app{grid-template-columns:1fr}nav{position:sticky;height:auto;flex-direction:row;border-right:0;border-bottom:1px solid var(--line);padding:6px 8px;background:var(--bg);z-index:5;overflow-x:auto}nav .brand,nav .foot{display:none}nav a{flex:none;padding:8px 12px}}
+</style>
+<div class="app">
+<nav>
+  <div class="brand">Матанализ · 1 семестр<small>ВМК МГУ · по сборнику Буничевой, Хруленко</small></div>
+  <a href="#train" data-v="train"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Тренировка</a>
+  <a href="#ref" data-v="ref"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h12a4 4 0 0 1 4 4v12H8a4 4 0 0 1-4-4z"/><path d="M8 9h8M8 13h6"/></svg>Справочник</a>
+  <a href="#exam" data-v="exam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg>Вопросы к зачёту</a>
+  <div class="foot">77 вопросов · гл. 1 пособия</div>
+</nav>
+<main id="main"><p style="color:var(--mute)">Загрузка…</p></main>
+</div>
+
+<style>
+.card{background:var(--card);border-radius:14px;padding:18px 20px;margin-bottom:14px}
+h1{font-size:clamp(24px,4vw,34px);line-height:1.1;margin:6px 0 6px}
+h2{font-size:19px;margin:0 0 10px}
+.sub{color:var(--mute);margin:0 0 18px}
+.btn{border:0;background:var(--card);border-radius:10px;padding:10px 16px;min-height:44px;font-weight:500}
+.btn.pri{background:var(--accbg);color:var(--ink);font-weight:600}
+.btn.big{background:var(--acc);color:light-dark(#fff,#0f1a13);font-weight:600;padding:12px 22px}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;min-height:40px;font-size:15px}
+.chip.on{background:var(--accbg);border-color:var(--acc)}
+.label{font-size:13px;color:var(--mute);margin:14px 0 8px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:4px 0 0}
+.stats div{background:var(--soft);border-radius:12px;padding:12px}
+.stats b{display:block;font-size:26px;line-height:1.1}
+.stats span{font-size:13px;color:var(--mute)}
+.topbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.topbar .ttl{display:flex;align-items:center;gap:8px;font-weight:600}
+.topbar .ttl button{border:0;background:none;padding:6px;min-width:36px;min-height:36px;border-radius:8px}
+.timer{font-size:13px;color:var(--mute);margin-right:4px}
+.prog{background:var(--card);border-radius:10px;height:38px;position:relative;overflow:hidden;margin-bottom:12px;max-width:720px}
+.prog i{position:absolute;inset:0 auto 0 0;background:var(--accbg);transition:width .3s}
+.prog span{position:relative;font-size:14px;font-weight:600;line-height:38px;padding-left:12px}
+.qcard{max-width:720px}
+.qn{font-size:12px;color:var(--mute);margin-bottom:2px}
+.qt{font-size:17px;font-weight:500;margin-bottom:14px}
+.hint{font-size:13px;color:var(--mute);margin:10px 0 0}
+.opt{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:var(--soft);border:1px solid transparent;border-radius:10px;padding:11px 14px;margin-bottom:8px;min-height:44px}
+.opt .mk{flex:none;width:18px;height:18px;border:1.5px solid var(--mute);border-radius:50%;margin-top:3px;display:grid;place-items:center}
+.opt.multi .mk{border-radius:5px}
+.opt.on{background:var(--accbg);border-color:var(--acc)}
+.opt.on .mk{border-color:var(--acc);background:var(--acc)}
+.opt.on .mk::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--card)}
+.opt.multi.on .mk::after{width:8px;height:4px;border-radius:0;border:solid var(--card);border-width:0 0 2px 2px;background:none;transform:rotate(-45deg) translate(1px,-1px)}
+.clear{border:0;background:none;color:var(--mute);font-size:13px;padding:8px 0;margin-top:4px}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px;max-width:720px}
+.pills button{width:34px;height:34px;border-radius:9px;border:1.5px solid transparent;background:none;font-size:13px}
+.pills button.ans{background:var(--accbg)}
+.pills button.cur{border-color:var(--ink)}
+.pills button.ok{background:var(--accbg);color:var(--acc);font-weight:700}
+.pills button.no{background:var(--badbg);color:var(--bad);font-weight:700}
+.pills button.half{background:light-dark(#fbeed3,#41321a);color:var(--mid);font-weight:700}
+/* cards */
+.tc{display:inline-flex;align-items:center;gap:6px;background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:6px 10px;min-height:40px;max-width:100%;overflow-x:auto;text-align:left}
+button.tc:hover{border-color:var(--acc)}
+.tc.used{opacity:.3;pointer-events:none}
+.zone{border:1.5px solid var(--line);border-radius:10px;min-height:56px;padding:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.zone.ok{border-color:var(--acc);background:color-mix(in srgb,var(--accbg) 50%,transparent)}
+.zone .ph{color:var(--mute);font-size:14px;padding:0 6px}
+.pool{display:flex;flex-wrap:wrap;gap:6px}
+.match{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1.3fr);gap:14px;align-items:start}
+.mrows{display:contents}
+.mrow{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.mrow .ml{display:flex;gap:6px;align-items:center}.mrow .ml i{font-style:normal;font-size:12px;color:var(--mute);width:16px;flex:none}
+.slot{width:100%;min-height:44px;border:1.5px dashed var(--line);border-radius:9px;background:none;text-align:left;padding:6px 10px;color:var(--mute);font-size:14px;display:flex;align-items:center;gap:6px;overflow-x:auto}
+.slot.fill{border-style:solid;color:var(--ink);background:var(--soft)}
+.slot .x{margin-left:auto;flex:none;color:var(--mute);font-size:16px;padding:0 4px}
+.mwrap{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px;align-items:start}
+.mpool{display:flex;flex-direction:column;gap:6px}
+.mpool .tc{width:100%}
+@media(max-width:700px){.mwrap{grid-template-columns:1fr}.mrow{grid-template-columns:1fr}}
+/* review */
+.rv{max-width:760px}
+.rv .head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.verdict{font-size:13px;font-weight:600;white-space:nowrap;padding:3px 9px;border-radius:999px}
+.verdict.ok{background:var(--accbg);color:var(--acc)}.verdict.no{background:var(--badbg);color:var(--bad)}.verdict.half{background:light-dark(#fbeed3,#41321a);color:var(--mid)}
+.yours{font-size:13px;color:var(--mute);margin:8px 0 4px}
+.ansline{display:flex;flex-wrap:wrap;gap:6px;align-items:center;overflow-x:auto}
+.ansline .tk{border:1px solid var(--line);border-radius:7px;padding:2px 7px}
+.ansline .tk.w{border-color:var(--bad)}
+.mline{display:grid;grid-template-columns:minmax(0,.8fr) 18px minmax(0,1.4fr);gap:6px;align-items:center;padding:3px 0;overflow-x:auto}
+.mline.w .rhs{color:var(--bad)}
+details.ra{margin-top:10px}
+details.ra summary{cursor:pointer;font-size:14px;font-weight:500;min-height:32px}
+details.ra>div{background:var(--soft);border-radius:10px;padding:10px 12px;margin-top:6px}
+.score{display:flex;flex-wrap:wrap;gap:20px;align-items:center}
+.score b{font-size:48px;line-height:1}
+.ring{width:96px;height:96px;flex:none}
+/* ref */
+.search{width:100%;font-size:16px;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px}
+.toc{display:flex;gap:6px;overflow-x:auto;padding:10px 0;position:sticky;top:0;background:var(--bg);z-index:3}
+@media(max-width:760px){.toc{top:57px}}
+.toc a{flex:none;font-size:14px;padding:7px 12px;border-radius:999px;background:var(--card);color:var(--ink);text-decoration:none}
+.sec h2{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:26px;flex-wrap:wrap}
+.item{background:var(--card);border-radius:12px;padding:14px 16px;margin-bottom:10px;overflow-x:auto}
+.item .k{font-size:12px;font-weight:600;color:var(--acc);margin-bottom:2px}
+.item .k.thm{color:light-dark(#2d5fa8,#8ab4f8)}.item .k.tab{color:var(--mid)}.item .k.rem{color:var(--mute)}
+.item .tt{font-weight:600;margin-bottom:6px}
+.item .bd{line-height:1.75}
+.exq{background:var(--card);border-radius:12px;margin-bottom:8px}
+.exq summary{display:flex;gap:12px;padding:12px 16px;cursor:pointer;min-height:44px;list-style:none}
+.exq summary::-webkit-details-marker{display:none}
+.exq summary i{font-style:normal;color:var(--mute);width:26px;flex:none;text-align:right}
+.exq[open] summary{font-weight:600}
+.exq .in{padding:0 16px 14px 54px;overflow-x:auto}
+.exq .in .item{background:var(--soft);padding:10px 12px}
+@media(max-width:600px){.exq .in{padding-left:16px}}
+.empty{color:var(--mute);padding:20px 0}
+.dg{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.ghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.18);border-color:var(--acc);background:var(--card);opacity:.95}
+.dragging{opacity:.3}
+body.dragmode,body.dragmode *{cursor:grabbing!important;user-select:none}
+.over{border-color:var(--acc)!important;border-style:solid!important;background:color-mix(in srgb,var(--accbg) 55%,transparent)!important}
+.pool,.mpool{border:1.5px dashed transparent;border-radius:10px;padding:4px;margin:-4px}
+.plan{display:grid;gap:6px}
+.plan div{display:grid;grid-template-columns:150px minmax(0,1fr) 24px;gap:10px;align-items:center;font-size:14px}
+.plan i{display:block;height:10px;border-radius:5px;background:var(--acc)}
+.plan b{text-align:right}
+</style>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="ref.js"></script>
+<script src="qs.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
