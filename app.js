@@ -112,7 +112,8 @@ function rTrain() {
     <h2>Вариант зачёта</h2>
     <p style="margin:0 0 12px">Вариант собирается так, как, скорее всего, его составит преподаватель: вопросы из всех разделов примерно пропорционально списку из 77 вопросов к зачёту, плюс задачи на применение теорем.</p>
     <div class="label" style="margin-top:0">Количество вопросов</div>
-    <div class="row" style="margin-bottom:14px">${NS.map(n => `<button class="chip ${cfg.vn === n ? 'on' : ''}" data-vn="${n}">${n}</button>`).join('')}</div>
+    <div class="row" style="margin-bottom:14px">${NS.map(n => `<button class="chip ${cfg.vn === n ? 'on' : ''}" data-vn="${n}">${n}</button>`).join('')}
+      <label class="num">своё: <input id="vnIn" type="number" min="3" max="100" inputmode="numeric" value="${NS.includes(cfg.vn) ? '' : cfg.vn}" placeholder="—" aria-label="Своё количество вопросов в варианте"></label></div>
     <div class="plan">${SECW.map(([k]) => { const c = PL.filter(p => p[0] === k).length; return `<div><span>${TN[k]}</span><i style="width:${c / Math.max(...SECW.map(([kk]) => PL.filter(p => p[0] === kk).length)) * 100}%"></i><b>${c}</b></div>`; }).join('')}</div>
     <div class="row" style="margin:12px 0 4px;font-size:14px;color:var(--mute)">
       <span>Собрать из карточек: ${cnt('build')}</span>·<span>Сопоставить: ${cnt('match')}</span>·<span>Один ответ: ${cnt('single')}</span>·<span>Несколько ответов: ${cnt('multi')}</span></div>
@@ -125,7 +126,8 @@ function rTrain() {
     <div class="row" id="tp">${TOPICS.map(([k, n]) => `<button class="chip ${cfg.topics.includes(k) ? 'on' : ''}" data-t="${k}">${n} · ${Q.filter(q => q.s === k).length}</button>`).join('')}</div>
     <div class="row" style="margin-top:8px"><button class="clear" data-a="all">Выбрать все</button><button class="clear" data-a="none">Снять все</button></div>
     <div class="label">Количество вопросов</div>
-    <div class="row">${[10, 19, 30, 'all'].map(n => `<button class="chip ${cfg.n === n ? 'on' : ''}" data-n="${n}">${n === 'all' ? 'Все' : n}</button>`).join('')}</div>
+    <div class="row">${[10, 19, 30, 'all'].map(n => `<button class="chip ${cfg.n === n ? 'on' : ''}" data-n="${n}">${n === 'all' ? 'Все' : n}</button>`).join('')}
+      <label class="num">своё: <input id="nIn" type="number" min="1" max="300" inputmode="numeric" value="${[10, 19, 30, 'all'].includes(cfg.n) ? '' : cfg.n}" placeholder="—" aria-label="Своё количество вопросов в тренировке"></label></div>
     <div class="label">Какие вопросы</div>
     <div class="row">${[['all', 'Все'], ['wrong', 'Только с ошибками · ' + wrong], ['new', 'Только новые · ' + (Q.length - seen.length)]].map(([k, n]) => `<button class="chip ${cfg.mode === k ? 'on' : ''}" data-m="${k}">${n}</button>`).join('')}</div>
     <div class="row" style="margin-top:20px"><button class="btn pri" data-a="go">Начать тренировку</button><span class="hint" id="msg" style="margin:0"></span></div>
@@ -155,6 +157,11 @@ function rTrain() {
     }
     ST.cfg = cfg; save(); rTrain();
   };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, Math.round(v)));
+  const vi = document.getElementById('vnIn'), ni = document.getElementById('nIn');
+  vi.onchange = () => { const v = +vi.value; if (v) { cfg.vn = clamp(v, 3, 100); ST.cfg = cfg; save(); rTrain(); } };
+  ni.onchange = () => { const v = +ni.value; if (v) { cfg.n = clamp(v, 1, 300); ST.cfg = cfg; save(); rTrain(); } };
+  [vi, ni].forEach(el => el.onkeydown = e => { if (e.key === 'Enter') el.blur(); });
 }
 
 // ---------- Вопрос ----------
