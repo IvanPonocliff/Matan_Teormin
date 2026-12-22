@@ -1,6 +1,6 @@
 {
 const $m = document.getElementById('main');
-const TOPICS = [['sets','Множества'],['seq','Последовательности'],['func','Функции и пределы'],['o','О-символика'],['cont','Непрерывность'],['diff','Дифференцируемость'],['param','Параметрическое задание'],['int','Интегрирование']];
+const TOPICS = [['sets','Множества'],['seq','Последовательности'],['func','Функции и пределы'],['o','О-символика'],['cont','Непрерывность'],['diff','Дифференцируемость'],['param','Параметрическое задание'],['int','Интегрирование'],['task','Задачи']];
 const TN = Object.fromEntries(TOPICS);
 
 // ---------- helpers ----------
@@ -23,13 +23,14 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ST)); } catc
 
 // ---------- state ----------
 let view = 'train', S = null, finalView = false, tick = null;
-const cfg = Object.assign({ topics: TOPICS.map(t => t[0]), n: 10, mode: 'all' }, ST.cfg);
+const cfg = Object.assign({ topics: TOPICS.map(t => t[0]), n: 19, vn: 19, mode: 'all', trick: true }, ST.cfg);
 
 function newSession(ids, variant) {
   S = { ids, variant: !!variant, i: 0, ans: {}, ord: {}, act: {}, t0: Date.now(), done: false, sc: null, rev: false };
   ids.forEach(id => {
     const q = Q[QI[id]];
-    if (q.t === 'single' || q.t === 'multi') S.ord[id] = shuf(range(q.o.length));
+    if (q.t === 'multi') S.ord[id] = shuf(range(q.o.length));
+    if (q.t === 'single') { let o = shuf(range(q.o.length)); if (o.length >= 4 && Math.random() < .4) { const w = o.filter(i => i !== q.a); o = o.filter(i => i !== w[0]); } S.ord[id] = o; }
     if (q.t === 'match') S.ord[id] = shuf(range(q.r.length));
     if (q.t === 'build') S.ord[id] = shuf([...q.p.map((_, i) => 'p' + i), ...q.x.map((_, i) => 'x' + i)]);
   });
@@ -38,11 +39,25 @@ function newSession(ids, variant) {
 }
 // Схема варианта: 19 вопросов, разделы — пропорционально 77 вопросам к зачёту,
 // типы — как в образце (определения собираются из карточек, таблицы сопоставляются, теоремы — выбор ответа)
-const VN = 19;
-const PLAN = [['sets','build'],['sets','single'],['seq','build'],['seq','build'],['seq','single'],['func','build'],['func','match'],['func','single'],['o','match'],['cont','build'],['cont','single'],['cont','match'],['diff','match'],['diff','single'],['diff','match'],['diff','single'],['int','match'],['int','multi'],['int','single']];
-function startVariant() {
-  const used = new Set(), pick = arr => { const c = shuf(arr.filter(q => !used.has(q.id))); const fresh = c.filter(q => !ST.q[q.id] || ST.q[q.id].last < 1); const q = fresh[0] || c[0]; if (q) used.add(q.id); return q; };
-  const ids = PLAN.map(([s, t]) => pick(Q.filter(q => q.s === s && q.t === t)) || pick(Q.filter(q => q.s === s))).filter(Boolean).map(q => q.id);
+// Вес раздела = число вопросов к зачёту по нему (+ задачи); типы внутри раздела чередуются как в образце
+const SECW = [['sets', 6], ['seq', 14], ['func', 12], ['o', 5], ['cont', 13], ['diff', 19], ['int', 8], ['task', 12]];
+const CYC = { sets: ['build', 'multi', 'single', 'build'], seq: ['build', 'multi', 'single', 'build', 'multi'], func: ['build', 'multi', 'single', 'match'], o: ['match', 'multi', 'single'], cont: ['build', 'single', 'multi', 'match'], diff: ['match', 'multi', 'single', 'match', 'multi', 'single'], int: ['match', 'multi', 'single'], task: ['single', 'multi', 'single', 'multi'] };
+function makePlan(n) {
+  const W = SECW.reduce((a, s) => a + s[1], 0);
+  const c = SECW.map(([k, w]) => ({ k, x: n * w / W, n: Math.floor(n * w / W) }));
+  let left = n - c.reduce((a, s) => a + s.n, 0);
+  [...c].sort((a, b) => (b.x - b.n) - (a.x - a.n)).forEach(s => { if (left > 0) { s.n++; left--; } });
+  return c.flatMap(s => range(s.n).map(i => [s.k, CYC[s.k][i % CYC[s.k].length]]));
+}
+function startVariant(n) {
+  const used = new Set();
+  const pick = arr => {
+    const c = shuf(arr.filter(q => !used.has(q.id)));
+    const score = q => (!ST.q[q.id] || ST.q[q.id].last < 1 ? 2 : 0) + (cfg.trick && q.tr ? 1 : 0) + Math.random() * 1.2;
+    c.sort((a, b) => score(b) - score(a));
+    const q = c[0]; if (q) used.add(q.id); return q;
+  };
+  const ids = makePlan(n).map(([s, t]) => pick(Q.filter(q => q.s === s && q.t === t)) || pick(Q.filter(q => q.s === s)) || pick(Q)).filter(Boolean).map(q => q.id);
   newSession(shuf(ids), true);
 }
 function startQuiz(topics, n, mode) {
@@ -50,7 +65,8 @@ function startQuiz(topics, n, mode) {
   if (mode === 'wrong') pool = pool.filter(q => ST.q[q.id] && ST.q[q.id].last < 1);
   if (mode === 'new') pool = pool.filter(q => !ST.q[q.id]);
   if (!pool.length) return false;
-  newSession(shuf(pool).slice(0, n === 'all' ? pool.length : n).map(q => q.id));
+  pool = shuf(pool); if (cfg.trick) pool.sort((a, b) => (b.tr ? 1 : 0) - (a.tr ? 1 : 0) || Math.random() - .5);
+  newSession(shuf(pool.slice(0, n === 'all' ? pool.length : n)).map(q => q.id));
   return true;
 }
 
@@ -86,25 +102,30 @@ function render() {
 function rTrain() {
   const seen = Q.filter(q => ST.q[q.id]), right = seen.filter(q => ST.q[q.id].last === 1);
   const wrong = seen.length - right.length;
-  const cnt = t => PLAN.filter(p => p[1] === t).length;
-  const secs = [['sets', 'Множества', 6], ['seq', 'Последовательности', 14], ['func', 'Функции и пределы', 12], ['o', 'О-символика', 5], ['cont', 'Непрерывность', 13], ['diff', 'Дифференцируемость', 19], ['int', 'Интегрирование', 8]];
+  const PL = makePlan(cfg.vn), cnt = t => PL.filter(p => p[1] === t).length;
+  const NS = [10, 15, 19, 25, 30, 40];
   $m.innerHTML = `
   <h1>Тренировка по курсу «МАТ.АН.»</h1>
-  <p class="sub">Первый семестр, глава 1 сборника. В банке ${Q.length} вопросов. Каждый вариант состоит из ${VN} вопросов.</p>
+  <p class="sub">Первый семестр, глава 1 сборника. В банке ${Q.length} вопросов, из них ${Q.filter(q => q.tr).length} с подвохом и ${Q.filter(q => q.s === 'task').length} задач.</p>
   ${S && !S.done ? `<div class="card row" style="justify-content:space-between"><span>Есть незаконченная попытка: ${S.ids.filter(k => answered(Q[QI[k]], S.ans[k])).length} из ${S.ids.length} отвечено</span><button class="btn pri" data-a="resume">Продолжить</button></div>` : ''}
   <div class="card">
-    <h2>Вариант зачёта · ${VN} вопросов</h2>
-    <p style="margin:0 0 12px">Вариант собран так, как, скорее всего, составит его преподаватель: вопросы из всех разделов, примерно пропорционально списку из 77 вопросов к зачёту, а форматы такие же, как в образце.</p>
-    <div class="plan">${secs.map(([k, n, e]) => { const c = PLAN.filter(p => p[0] === k).length; return `<div><span>${n}</span><i style="width:${c / 4 * 100}%"></i><b>${c}</b></div>`; }).join('')}</div>
+    <h2>Вариант зачёта</h2>
+    <p style="margin:0 0 12px">Вариант собирается так, как, скорее всего, его составит преподаватель: вопросы из всех разделов примерно пропорционально списку из 77 вопросов к зачёту, плюс задачи на применение теорем.</p>
+    <div class="label" style="margin-top:0">Количество вопросов</div>
+    <div class="row" style="margin-bottom:14px">${NS.map(n => `<button class="chip ${cfg.vn === n ? 'on' : ''}" data-vn="${n}">${n}</button>`).join('')}</div>
+    <div class="plan">${SECW.map(([k]) => { const c = PL.filter(p => p[0] === k).length; return `<div><span>${TN[k]}</span><i style="width:${c / Math.max(...SECW.map(([kk]) => PL.filter(p => p[0] === kk).length)) * 100}%"></i><b>${c}</b></div>`; }).join('')}</div>
     <div class="row" style="margin:12px 0 4px;font-size:14px;color:var(--mute)">
-      <span>Собрать определение из карточек: ${cnt('build')}</span>·<span>Сопоставить: ${cnt('match')}</span>·<span>Один ответ: ${cnt('single')}</span>·<span>Несколько ответов: ${cnt('multi')}</span></div>
-    <p class="hint">Сначала попадаются вопросы, которые вы ещё не решали или решили с ошибкой. Порядок вопросов перемешан, как в образце.</p>
-    <div class="row" style="margin-top:16px"><button class="btn big" data-a="variant">Новый вариант</button></div>
+      <span>Собрать из карточек: ${cnt('build')}</span>·<span>Сопоставить: ${cnt('match')}</span>·<span>Один ответ: ${cnt('single')}</span>·<span>Несколько ответов: ${cnt('multi')}</span></div>
+    <div class="row" style="margin-top:12px"><button class="chip ${cfg.trick ? 'on' : ''}" data-a="trick">${cfg.trick ? '✓ ' : ''}Больше вопросов с подвохом</button></div>
+    <p class="hint">${tx(String.raw`С подвохом: варианты отличаются одной деталью ($<$ и $\le$, $\forall$ и $\exists$, $(a,b)$ и $[a,b]$), а в наборах карточек есть почти верные ловушки вроде $\forall\,\varepsilon\ge0$ или неравенства без модуля. Число вариантов ответа и число верных ответов в вопросах разное. Сначала попадаются вопросы, которые вы ещё не решали или решили с ошибкой.`)}</p>
+    <div class="row" style="margin-top:16px"><button class="btn big" data-a="variant">Новый вариант · ${cfg.vn}</button></div>
   </div>
   <div class="card">
-    <h2>Тренировка по разделам · до ${VN} вопросов</h2>
+    <h2>Тренировка по разделам</h2>
     <div class="row" id="tp">${TOPICS.map(([k, n]) => `<button class="chip ${cfg.topics.includes(k) ? 'on' : ''}" data-t="${k}">${n} · ${Q.filter(q => q.s === k).length}</button>`).join('')}</div>
     <div class="row" style="margin-top:8px"><button class="clear" data-a="all">Выбрать все</button><button class="clear" data-a="none">Снять все</button></div>
+    <div class="label">Количество вопросов</div>
+    <div class="row">${[10, 19, 30, 'all'].map(n => `<button class="chip ${cfg.n === n ? 'on' : ''}" data-n="${n}">${n === 'all' ? 'Все' : n}</button>`).join('')}</div>
     <div class="label">Какие вопросы</div>
     <div class="row">${[['all', 'Все'], ['wrong', 'Только с ошибками · ' + wrong], ['new', 'Только новые · ' + (Q.length - seen.length)]].map(([k, n]) => `<button class="chip ${cfg.mode === k ? 'on' : ''}" data-m="${k}">${n}</button>`).join('')}</div>
     <div class="row" style="margin-top:20px"><button class="btn pri" data-a="go">Начать тренировку</button><span class="hint" id="msg" style="margin:0"></span></div>
@@ -118,15 +139,18 @@ function rTrain() {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.t) { const k = b.dataset.t; cfg.topics = cfg.topics.includes(k) ? cfg.topics.filter(x => x !== k) : [...cfg.topics, k]; }
     else if (b.dataset.m) cfg.mode = b.dataset.m;
+    else if (b.dataset.n) cfg.n = b.dataset.n === 'all' ? 'all' : +b.dataset.n;
+    else if (b.dataset.vn) cfg.vn = +b.dataset.vn;
+    else if (b.dataset.a === 'trick') cfg.trick = !cfg.trick;
     else if (b.dataset.a === 'all') cfg.topics = TOPICS.map(t => t[0]);
     else if (b.dataset.a === 'none') cfg.topics = [];
     else if (b.dataset.a === 'resume') return go('quiz');
-    else if (b.dataset.a === 'variant') return startVariant();
+    else if (b.dataset.a === 'variant') { ST.cfg = cfg; save(); return startVariant(cfg.vn); }
     else if (b.dataset.a === 'reset') { if (b.textContent !== 'Точно сбросить?') { b.textContent = 'Точно сбросить?'; return; } ST.q = {}; save(); }
     else if (b.dataset.a === 'go') {
       ST.cfg = cfg; save();
       if (!cfg.topics.length) return document.getElementById('msg').textContent = 'Выберите хотя бы один раздел';
-      if (!startQuiz(cfg.topics, VN, cfg.mode)) document.getElementById('msg').textContent = cfg.mode === 'wrong' ? 'В выбранных разделах нет вопросов с ошибками' : 'В выбранных разделах нет новых вопросов';
+      if (!startQuiz(cfg.topics, cfg.n, cfg.mode)) document.getElementById('msg').textContent = cfg.mode === 'wrong' ? 'В выбранных разделах нет вопросов с ошибками' : 'В выбранных разделах нет новых вопросов';
       return;
     }
     ST.cfg = cfg; save(); rTrain();
@@ -311,7 +335,7 @@ function rResult() {
     if (b.dataset.a === 'exit') { return go('train'); }
     if (b.dataset.a === 'again') { S = null; return go('train'); }
     if (b.dataset.a === 'redo') return newSession(shuf(wrongIds), false);
-    if (b.dataset.a === 'newv') return startVariant();
+    if (b.dataset.a === 'newv') return startVariant(cfg.vn);
     if (b.dataset.j) document.getElementById('r' + b.dataset.j).scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 }
